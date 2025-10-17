@@ -5,6 +5,162 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mergington High School Activities</title>
     <link rel="stylesheet" href="styles.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .activities-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .activity-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .activity-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            border-color: #667eea;
+        }
+
+        .activity-title {
+            color: #333;
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .activity-description {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .activity-schedule {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .schedule-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .participants-section {
+            margin-top: 20px;
+        }
+
+        .participants-header {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .participants-count {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .participants-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .participants-list li {
+            background: #f1f3f4;
+            margin: 5px 0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-left: 3px solid #667eea;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .participants-list li:before {
+            content: "👤 ";
+            margin-right: 8px;
+        }
+
+        .no-participants {
+            color: #999;
+            font-style: italic;
+            padding: 10px;
+            text-align: center;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .signup-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            width: 100%;
+            margin-top: 15px;
+            transition: opacity 0.3s ease;
+        }
+
+        .signup-button:hover {
+            opacity: 0.9;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2rem;
+            margin-top: 50px;
+        }
+    </style>
   </head>
   <body>
     <header>
@@ -46,5 +202,85 @@
     </footer>
 
     <script src="app.js"></script>
+    <script>
+        async function loadActivities() {
+            try {
+                const response = await fetch('/activities');
+                const activities = await response.json();
+                
+                const container = document.getElementById('activitiesContainer');
+                const loading = document.getElementById('loading');
+                
+                container.innerHTML = '';
+                
+                Object.entries(activities).forEach(([name, activity]) => {
+                    const card = document.createElement('div');
+                    card.className = 'activity-card';
+                    
+                    const participantsList = activity.participants.length > 0 
+                        ? activity.participants.map(email => `<li>${email}</li>`).join('')
+                        : '<div class="no-participants">No participants yet - be the first to join!</div>';
+                    
+                    card.innerHTML = `
+                        <h3 class="activity-title">${name}</h3>
+                        <p class="activity-description">${activity.description}</p>
+                        <div class="activity-schedule">
+                            <div class="schedule-label">📅 Schedule:</div>
+                            <div>${activity.schedule}</div>
+                        </div>
+                        <div class="participants-section">
+                            <div class="participants-header">
+                                👥 Participants 
+                                <span class="participants-count">${activity.participants.length}/${activity.max_participants}</span>
+                            </div>
+                            ${activity.participants.length > 0 
+                                ? `<ul class="participants-list">${participantsList}</ul>`
+                                : participantsList
+                            }
+                        </div>
+                        <button class="signup-button" onclick="signUp('${name}')">
+                            Join Activity
+                        </button>
+                    `;
+                    
+                    container.appendChild(card);
+                });
+                
+                loading.style.display = 'none';
+                container.style.display = 'grid';
+                
+            } catch (error) {
+                console.error('Error loading activities:', error);
+                document.getElementById('loading').innerHTML = 'Error loading activities. Please try again.';
+            }
+        }
+
+        function signUp(activityName) {
+            const email = prompt('Enter your email to sign up:');
+            if (email) {
+                fetch(`/activities/${encodeURIComponent(activityName)}/signup`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `email=${encodeURIComponent(email)}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.message) {
+                        alert(data.message);
+                        loadActivities(); // Reload to show updated participants
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error signing up. Please try again.');
+                });
+            }
+        }
+
+        // Load activities when page loads
+        document.addEventListener('DOMContentLoaded', loadActivities);
+    </script>
   </body>
 </html>
